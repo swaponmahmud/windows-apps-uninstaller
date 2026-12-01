@@ -9,7 +9,7 @@
     <RootNamespace>WindowsAppsUninstaller</RootNamespace>
     <Product>Windows Apps Uninstaller</Product>
     <Company>CloudCoreSoft</Company>
-    <Version>1.5.1</Version>
+    <Version>1.5.2</Version>
     <Description>Windows desktop and Store app removal utility by CloudCoreSoft.</Description>
     <Copyright>Copyright © 2026 CloudCoreSoft</Copyright>
     <ApplicationIcon>Assets\WindowsAppsUninstaller.ico</ApplicationIcon>

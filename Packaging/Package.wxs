@@ -18,7 +18,8 @@
       <Directory Id="CloudCoreSoftFolder" Name="CloudCoreSoft">
         <Directory Id="INSTALLFOLDER" Name="Windows Apps Uninstaller">
           <Component Id="AppExecutable" Guid="*" Bitness="always64">
-            <File Id="UninstallerExe" Source="!(bindpath.App)WindowsAppsUninstaller.exe" KeyPath="yes">
+            <File Id="UninstallerExe" Name="WindowsAppsUninstaller.exe"
+                  Source="!(bindpath.App)WindowsAppsUninstaller.exe" KeyPath="yes">
               <Shortcut Id="StartMenuApp" Directory="ProgramMenuFolder" Name="Windows Apps Uninstaller"
                         WorkingDirectory="INSTALLFOLDER" Icon="UninstallerIcon.exe" Advertise="yes" />
             </File>
