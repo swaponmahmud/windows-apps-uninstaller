@@ -1,0 +1,24 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal"
+     xmlns:netfx="http://wixtoolset.org/schemas/v4/wxs/netfx">
+  <Bundle Id="CloudCoreSoft.WindowsAppsUninstaller.Setup" Name="Windows Apps Uninstaller" Manufacturer="CloudCoreSoft"
+          Version="$(var.ReleaseVersion)" IconSourceFile="../../Assets/WindowsAppsUninstaller.ico"
+          DisableModify="yes" DisableRemove="yes" HelpUrl="https://cloudcoresoft.com/">
+    <BootstrapperApplication>
+      <bal:WixStandardBootstrapperApplication Theme="hyperlinkLicense" LicenseUrl="" SuppressOptionsUI="yes"
+          LaunchTarget="[ProgramFiles64Folder]CloudCoreSoft\Windows Apps Uninstaller\WindowsAppsUninstaller.exe" />
+    </BootstrapperApplication>
+    <netfx:DotNetCoreSearch Id="FindDesktopRuntime" Variable="DesktopRuntimeVersion"
+                          RuntimeType="desktop" Platform="x64" MajorVersion="10" />
+    <Chain>
+      <ExePackage Id="MicrosoftDesktopRuntime" DetectCondition="DesktopRuntimeVersion &gt;= v$(var.DesktopRuntimeVersion)"
+                  InstallArguments="/install /quiet /norestart" PerMachine="yes" Permanent="yes" Vital="yes">
+        <ExePackagePayload Name="windowsdesktop-runtime-$(var.DesktopRuntimeVersion)-win-x64.exe"
+                           DownloadUrl="https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/$(var.DesktopRuntimeVersion)/windowsdesktop-runtime-$(var.DesktopRuntimeVersion)-win-x64.exe"
+                           Size="$(var.RuntimePayloadSize)" Hash="$(var.RuntimePayloadHash)" />
+      </ExePackage>
+      <!-- The MSI owns maintenance and removal from Windows Installed apps. -->
+      <MsiPackage Id="WindowsAppsUninstaller" SourceFile="$(var.AppInstaller)" Visible="yes" Permanent="yes" Vital="yes" />
+    </Chain>
+  </Bundle>
+</Wix>

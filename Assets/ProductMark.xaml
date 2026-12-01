@@ -1,0 +1,32 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <DrawingImage x:Key="ProductMark">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="4,4,248,248" RadiusX="54" RadiusY="54" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+              <GradientStop Color="#314E79" Offset="0" />
+              <GradientStop Color="#142D50" Offset=".54" />
+              <GradientStop Color="#1B6870" Offset="1" />
+            </LinearGradientBrush>
+          </GeometryDrawing.Brush>
+          <GeometryDrawing.Pen><Pen Brush="#86C8DB" Thickness="4" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#BDFFE9">
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="57,57,56,56" RadiusX="11" RadiusY="11" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#99DDF4">
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="143,57,56,56" RadiusX="11" RadiusY="11" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#76DFCE">
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="57,143,56,56" RadiusX="11" RadiusY="11" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#BDFFE9">
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="143,164,56,14" RadiusX="7" RadiusY="7" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+</ResourceDictionary>

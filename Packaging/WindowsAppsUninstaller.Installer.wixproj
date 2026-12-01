@@ -1,0 +1,15 @@
+<Project Sdk="WixToolset.Sdk/6.0.2">
+  <PropertyGroup>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <OutputType>Package</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <OutputName>WindowsAppsUninstaller-$(ReleaseVersion)-x64</OutputName>
+    <DefineConstants>$(DefineConstants);ReleaseVersion=$(ReleaseVersion);DesktopRuntimeVersion=$(DesktopRuntimeVersion)</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Package.wxs" />
+    <PackageReference Include="WixToolset.Netfx.wixext" Version="6.0.2" />
+    <BindPath Include="$(AppPayloadDirectory)" BindName="App" />
+    <BindPath Include="$(MSBuildProjectDirectory)\..\Assets" BindName="Brand" />
+  </ItemGroup>
+</Project>

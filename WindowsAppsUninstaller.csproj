@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>WindowsAppsUninstaller</AssemblyName>
+    <RootNamespace>WindowsAppsUninstaller</RootNamespace>
+    <Product>Windows Apps Uninstaller</Product>
+    <Company>CloudCoreSoft</Company>
+    <Version>1.5.1</Version>
+    <Description>Windows desktop and Store app removal utility by CloudCoreSoft.</Description>
+    <Copyright>Copyright © 2026 CloudCoreSoft</Copyright>
+    <ApplicationIcon>Assets\WindowsAppsUninstaller.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\WindowsAppsUninstaller.png" />
+    <EmbeddedResource Include="Services\AppxRemoval.ps1" LogicalName="WindowsAppsUninstaller.AppxRemoval.ps1" />
+    <InternalsVisibleTo Include="WindowsAppsUninstaller.Smoke" />
+    <Compile Remove="Smoke\**\*.cs" />
+    <None Remove="Smoke\**\*" />
+  </ItemGroup>
+</Project>
