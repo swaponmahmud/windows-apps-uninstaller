@@ -12,6 +12,7 @@
                           RuntimeType="desktop" Platform="x64" MajorVersion="10" />
     <Chain>
       <ExePackage Id="MicrosoftDesktopRuntime" DetectCondition="DesktopRuntimeVersion &gt;= v$(var.DesktopRuntimeVersion)"
+                  InstallCondition="NOT (DesktopRuntimeVersion &gt;= v$(var.DesktopRuntimeVersion))" Cache="remove"
                   InstallArguments="/install /quiet /norestart" PerMachine="yes" Permanent="yes" Vital="yes">
         <ExePackagePayload Name="windowsdesktop-runtime-$(var.DesktopRuntimeVersion)-win-x64.exe"
                            DownloadUrl="https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/$(var.DesktopRuntimeVersion)/windowsdesktop-runtime-$(var.DesktopRuntimeVersion)-win-x64.exe"
