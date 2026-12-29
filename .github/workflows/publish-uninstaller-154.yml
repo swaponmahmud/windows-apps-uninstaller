@@ -1,0 +1,95 @@
+name: Publish verified Cloudcore Uninstaller 1.5.4
+on:
+  push:
+    branches: ['publish/cloudcore-uninstaller-v1.5.4']
+permissions:
+  contents: read
+concurrency:
+  group: publish-uninstaller-1-5-4
+  cancel-in-progress: false
+env:
+  SOURCE: 'f1dc7e1c297d83e58c182ecbb1db2f06d73a4cfc'
+  VERIFIED_RUN: '52532172269'
+  TARGET_REPO: swaponmahmud/windows-apps-uninstaller
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - name: Require the tested public main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:GITHUB_REPOSITORY -cne $env:TARGET_REPO) { throw 'Wrong release target' }
+          $repo = gh api "repos/$env:TARGET_REPO" | ConvertFrom-Json
+          $branch = gh api "repos/$env:TARGET_REPO/branches/main" | ConvertFrom-Json
+          $run = gh api "repos/$env:TARGET_REPO/actions/runs/$env:VERIFIED_RUN" | ConvertFrom-Json
+          if ($repo.visibility -ne 'public' -or $repo.default_branch -ne 'main' -or $branch.commit.sha -ne $env:SOURCE -or (git rev-parse HEAD) -ne $env:SOURCE -or $run.conclusion -ne 'success' -or $run.head_sha -ne $env:SOURCE) { throw 'Release checks are incomplete' }
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build the released source and verify the publisher
+        shell: pwsh
+        run: ./Build.ps1 -OutputDirectory ./dist
+      - uses: actions/upload-artifact@v6
+        with:
+          name: verified-uninstaller
+          path: |
+            dist/CloudcoreUninstaller.exe
+            dist/CloudcoreUninstaller-1.5.4-x64.msi
+            dist/CloudcoreUninstaller-Setup-1.5.4-x64.exe
+            RELEASE-NOTES.md
+          if-no-files-found: error
+          retention-days: 3
+  publish:
+    runs-on: ubuntu-latest
+    needs: package
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: verified-uninstaller
+      - name: Create the release once and verify anonymous downloads
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: swaponmahmud/windows-apps-uninstaller
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/branches/main" --jq .commit.sha)" = "$SOURCE"
+          test "$(gh api "repos/$GH_REPO" --jq .visibility)" = public
+          test "$(gh api "repos/$GH_REPO/git/matching-refs/tags/v1.5.4" --jq length)" = 0
+          gh api "repos/$GH_REPO/releases?per_page=100" --paginate --jq '.[].tag_name' > tags.txt
+          if grep -Fxq v1.5.4 tags.txt; then exit 1; fi
+          cd dist
+          files=(CloudcoreUninstaller-Setup-1.5.4-x64.exe CloudcoreUninstaller-1.5.4-x64.msi CloudcoreUninstaller.exe)
+          for f in "${files[@]}"; do test -s "$f"; done
+          cp ../RELEASE-NOTES.md notes.md
+          printf '\n## Windows x64 installation\n\nDownload **CloudcoreUninstaller-Setup-1.5.4-x64.exe** and approve the administrator prompt. Use the same Setup for upgrades. The portable application also requires administrator rights.\n\n## SHA-256\n\n~~~text\n' >> notes.md
+          sha256sum "${files[@]}" >> notes.md
+          printf '~~~\n' >> notes.md
+          gh release create v1.5.4 "${files[@]}" --target "$SOURCE" --title 'Cloudcore Uninstaller 1.5.4' --notes-file notes.md --draft
+          gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.tag_name=="v1.5.4" and .draft)' > draft.json
+          jq -e --arg sha "$SOURCE" '.draft and .target_commitish==$sha and (.assets | length)==3' draft.json
+          for f in "${files[@]}"; do
+            hash=$(sha256sum "$f" | cut -d' ' -f1)
+            jq -e --arg n "$f" --arg h "sha256:$hash" '.assets[] | select(.name==$n and .state=="uploaded" and .digest==$h) | .name' draft.json
+          done
+          gh release edit v1.5.4 --draft=false --latest
+          test "$(gh api "repos/$GH_REPO/commits/v1.5.4" --jq .sha)" = "$SOURCE"
+          for path in tag/v1.5.4 download/v1.5.4/CloudcoreUninstaller-Setup-1.5.4-x64.exe download/v1.5.4/CloudcoreUninstaller-1.5.4-x64.msi download/v1.5.4/CloudcoreUninstaller.exe; do
+            url="https://github.com/$GH_REPO/releases/$path"
+            curl -fsSIL --retry 5 --retry-all-errors --retry-delay 4 --max-time 40 "$url" -o /dev/null
+            echo "Public access verified $url"
+          done
