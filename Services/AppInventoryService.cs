@@ -1,4 +1,5 @@
 using Microsoft.Win32;
+using System.Globalization;
 using System.Text.Json;
 using WindowsAppsUninstaller.Models;
 
@@ -7,6 +8,7 @@ namespace WindowsAppsUninstaller.Services;
 public sealed class AppInventoryService
 {
     private const string UninstallPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
+    private static readonly string[] InstallDateFormats = ["yyyyMMdd", "yyyy-MM-dd"];
 
     public async Task<IReadOnlyList<InstalledApp>> LoadAsync(CancellationToken cancellationToken = default)
     {
@@ -74,6 +76,7 @@ public sealed class AppInventoryService
                             Id = identity,
                             DisplayName = name.Trim(),
                             Version = ReadString(key, "DisplayVersion"),
+                            InstalledDate = ParseInstalledDate(ReadString(key, "InstallDate")),
                             Publisher = ReadString(key, "Publisher"),
                             InstallLocation = ExpandPath(ReadString(key, "InstallLocation")),
                             DisplayIcon = ReadString(key, "DisplayIcon"),
@@ -115,6 +118,27 @@ public sealed class AppInventoryService
         try { $current = @(Get-AppxPackage -PackageTypeFilter $types) } catch { }
         try { $all = @(Get-AppxPackage -PackageTypeFilter $types -AllUsers) } catch { }
 
+        $installedDates = @{}
+        function Add-PackageInstallDates($packages, $dates) {
+            foreach ($package in $packages) {
+                try {
+                    $date = $package.InstalledDate
+                    if ($date -is [DateTimeOffset] -and $date.Year -ge 1980) {
+                        $dates[$package.Id.FullName] = $date.ToLocalTime().ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
+                    }
+                } catch { }
+            }
+        }
+        if ($current.Count -gt 0 -or $all.Count -gt 0) {
+            try {
+                $manager = [Windows.Management.Deployment.PackageManager,Windows.Management.Deployment,ContentType=WindowsRuntime]::new()
+                if ($all.Count -gt 0) {
+                    try { Add-PackageInstallDates ($manager.FindPackages()) $installedDates } catch { }
+                }
+                Add-PackageInstallDates ($manager.FindPackagesForUser('')) $installedDates
+            } catch { }
+        }
+
         $provisioned = @{}
         if ($all.Count -gt 0) {
             try {
@@ -149,6 +173,7 @@ public sealed class AppInventoryService
                 InstallLocation = $app.InstallLocation
                 Publisher = $app.Publisher
                 Version = $app.Version
+                InstalledDate = if ($installedHere -or $installedElsewhere) { $installedDates[$app.PackageFullName] } else { $null }
                 IsFramework = [bool]($group.Group | Where-Object IsFramework | Select-Object -First 1)
                 NonRemovable = [bool]($group.Group | Where-Object NonRemovable | Select-Object -First 1)
                 InstalledForCurrentUser = $installedHere
@@ -213,12 +238,17 @@ public sealed class AppInventoryService
             InstallLocation = GetJsonString(item, "InstallLocation"),
             Publisher = GetJsonString(item, "Publisher"),
             Version = GetJsonString(item, "Version"),
+            InstalledDate = ParseInstalledDate(GetJsonString(item, "InstalledDate")),
             Kind = AppKind.Store,
             IsFramework = framework,
             IsSystemComponent = framework,
             IsProtected = nonRemovable || framework
         };
     }
+
+    internal static DateOnly? ParseInstalledDate(string value) =>
+        DateOnly.TryParseExact(value.Trim(), InstallDateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            && date.Year >= 1980 ? date : null;
 
     private static string ReadString(RegistryKey key, string name) =>
         Convert.ToString(key.GetValue(name, string.Empty, RegistryValueOptions.DoNotExpandEnvironmentNames)) ?? string.Empty;

@@ -1,9 +1,9 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:netfx="http://wixtoolset.org/schemas/v4/wxs/netfx">
-  <Package Name="Windows Apps Uninstaller" Manufacturer="CloudCoreSoft" Version="$(var.ReleaseVersion)"
+  <Package Name="$(var.ProductName)" Manufacturer="$(var.ProductPublisher)" Version="$(var.ReleaseVersion)"
            UpgradeCode="49BE9412-FDB0-42A1-84D4-8A3B97ED894E" Scope="perMachine" Compressed="yes">
-    <SummaryInformation Description="Windows Apps Uninstaller x64 installer" />
-    <MajorUpgrade DowngradeErrorMessage="A newer version of Windows Apps Uninstaller is already installed." />
+    <SummaryInformation Description="$(var.ProductName) x64 installer" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of $(var.ProductName) is already installed." />
     <MediaTemplate EmbedCab="yes" />
 
     <Icon Id="UninstallerIcon.exe" SourceFile="!(bindpath.Brand)WindowsAppsUninstaller.ico" />
@@ -12,15 +12,15 @@
     <netfx:DotNetCompatibilityCheck Property="WAUDESKTOPRUNTIME" RuntimeType="desktop" Platform="x64"
                                    Version="$(var.DesktopRuntimeVersion)" RollForward="latestPatch" />
     <Launch Condition='Installed OR WAUDESKTOPRUNTIME = "0"'
-            Message="Microsoft .NET Desktop Runtime $(var.DesktopRuntimeVersion) or newer (x64, version 10) is required. Run Windows Apps Uninstaller Setup to install it." />
+            Message="Microsoft .NET Desktop Runtime $(var.DesktopRuntimeVersion) or newer (x64, version 10) is required. Run $(var.ProductName) Setup to install it." />
 
     <StandardDirectory Id="ProgramFiles64Folder">
-      <Directory Id="CloudCoreSoftFolder" Name="CloudCoreSoft">
-        <Directory Id="INSTALLFOLDER" Name="Windows Apps Uninstaller">
+      <Directory Id="CloudCoreSoftFolder" Name="$(var.ProductPublisher)">
+        <Directory Id="INSTALLFOLDER" Name="$(var.ProductName)">
           <Component Id="AppExecutable" Guid="*" Bitness="always64">
             <File Id="UninstallerExe" Name="WindowsAppsUninstaller.exe"
                   Source="!(bindpath.App)WindowsAppsUninstaller.exe" KeyPath="yes">
-              <Shortcut Id="StartMenuApp" Directory="ProgramMenuFolder" Name="Windows Apps Uninstaller"
+              <Shortcut Id="StartMenuApp" Directory="ProgramMenuFolder" Name="$(var.ProductName)"
                         WorkingDirectory="INSTALLFOLDER" Icon="UninstallerIcon.exe" Advertise="yes" />
             </File>
           </Component>
@@ -28,7 +28,7 @@
       </Directory>
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder" />
-    <Feature Id="MainFeature" Title="Windows Apps Uninstaller" Level="1">
+    <Feature Id="MainFeature" Title="$(var.ProductName)" Level="1">
       <ComponentRef Id="AppExecutable" />
     </Feature>
   </Package>

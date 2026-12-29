@@ -31,6 +31,15 @@ Check(inventory.Select(a => a.Id).Distinct(StringComparer.OrdinalIgnoreCase).Cou
 Check(inventory.All(app => app.Icon?.IsFrozen == true), "Every app needs an icon that can cross to the UI thread.", failures);
 Check(inventory.Any(app => app.Kind == AppKind.Desktop && app.Icon != AppIconLoader.FallbackIcon),
     "The inventory should extract at least one registered desktop icon.", failures);
+Check(AppInventoryService.ParseInstalledDate("20261201") == new DateOnly(2026, 12, 1) &&
+    AppInventoryService.ParseInstalledDate("2026-09-02") == new DateOnly(2026, 9, 2) &&
+    AppInventoryService.ParseInstalledDate("1601-01-01") is null &&
+    AppInventoryService.ParseInstalledDate("2026-02-30") is null,
+    "Install dates should parse both Windows formats and ignore unset or invalid dates.", failures);
+Check(inventory.Any(app => app.Kind == AppKind.Desktop && app.InstalledDate is not null),
+    "Desktop install dates should load from the registry.", failures);
+Check(inventory.Any(app => app.Kind == AppKind.Store && app.InstalledForCurrentUser && app.InstalledDate is not null),
+    "The Store inventory should include install dates provided by Windows.", failures);
 
 await CheckBatchUninstallAsync(failures);
 await CheckHiddenComponentUninstallAsync(failures);
@@ -286,6 +295,8 @@ static void CheckBatchWindow(List<string> failures)
             appsGrid.ApplyTemplate();
             Check(Equals(appsGrid.Columns[^2].Header, "Status") && Equals(appsGrid.Columns[^1].Header, "Action"),
                 "The per-row uninstall action should be placed immediately after Status.", failures);
+            Check(appsGrid.Columns.Any(column => Equals(column.Header, "Installed / updated") && column.SortMemberPath == "InstalledDate"),
+                "The installed date column should sort by actual dates.", failures);
             var first = new InstalledApp { Id = "first", DisplayName = "Example desktop app", RegistryKeyPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Example" };
             var second = new InstalledApp { Id = "second", DisplayName = "Example Store app", Kind = AppKind.Store };
             window.Apps.Add(first);
@@ -339,8 +350,11 @@ static void CheckBatchWindow(List<string> failures)
             var about = new WindowsAppsUninstaller.AboutWindow();
             var publisher = (System.Windows.Controls.TextBlock)about.FindName("PublisherText");
             var signature = (System.Windows.Controls.TextBlock)about.FindName("SignatureText");
-            Check(publisher.Text == "CloudCoreSoft" && signature.Text == publisher.Text && about.Icon is not null,
-                "About should display the publisher, developer signature and application icon.", failures);
+            var website = (System.Windows.Documents.Hyperlink)about.FindName("PublisherLink");
+            Check(window.Title == "Cloudcore Uninstaller" && about.Title == "About Cloudcore Uninstaller" &&
+                publisher.Visibility == System.Windows.Visibility.Visible && publisher.Text == "Publisher: CloudCoreSoft" &&
+                signature.Text == "CloudCoreSoft" && website.NavigateUri.AbsoluteUri == "https://cloudcoresoft.com/" && about.Icon is not null,
+                "The app should show its product name, exact publisher label, publisher link and icon.", failures);
             about.Close();
             var removal = new WindowsAppsUninstaller.DirectRemovalWindow(
                 [new LeftoverItem { Kind = LeftoverKind.RegistryKey, IsUninstallRegistration = true }], first);

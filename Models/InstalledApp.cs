@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows.Media;
 
 namespace WindowsAppsUninstaller.Models;
@@ -13,6 +14,7 @@ public sealed class InstalledApp
     public string Id { get; init; } = string.Empty;
     public string DisplayName { get; init; } = string.Empty;
     public string Version { get; init; } = string.Empty;
+    public DateOnly? InstalledDate { get; init; }
     public string Publisher { get; init; } = string.Empty;
     public string InstallLocation { get; init; } = string.Empty;
     public string DisplayIcon { get; init; } = string.Empty;
@@ -57,6 +59,10 @@ public sealed class InstalledApp
         : InstalledForOtherUsers ? "Other accounts"
         : IsProvisioned ? "Provisioned" : string.Empty;
     public string SizeLabel => EstimatedSizeBytes <= 0 ? "—" : FormatSize(EstimatedSizeBytes);
+    public string InstalledDateLabel => InstalledDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "—";
+    public string InstalledDateHint => InstalledDate is null ? "Windows did not report a date for this app."
+        : Kind == AppKind.Store ? "Package install or last update date reported by Windows."
+        : "Date recorded by the installer. A repair or update can replace the original installation date.";
     public string SearchText => $"{DisplayName} {Publisher} {Version} {KindLabel} {PackageName}";
 
     private static string FormatSize(long bytes)

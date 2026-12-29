@@ -1,0 +1,103 @@
+name: Cloudcore Uninstaller 1.5.4 installer checks
+on:
+  push:
+    branches: ['verify/cloudcore-uninstaller-1.5.4']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build x64 and check MSI, Setup and executable metadata
+        shell: pwsh
+        run: ./Build.ps1 -OutputDirectory ./dist
+      - uses: actions/upload-artifact@v6
+        with:
+          name: uninstaller-x64
+          path: |
+            dist/CloudcoreUninstaller.exe
+            dist/CloudcoreUninstaller-1.5.4-x64.msi
+            dist/CloudcoreUninstaller-Setup-1.5.4-x64.exe
+          if-no-files-found: error
+          retention-days: 3
+  windows-11:
+    needs: build
+    runs-on: windows-11-arm
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [present, missing]
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: uninstaller-x64
+          path: installers
+      - name: Remove the x64 prerequisite from this disposable test VM
+        if: matrix.runtime == 'missing' && runner.environment == 'github-hosted'
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Path ./test-logs -Force | Out-Null
+          $runtime = Join-Path $env:RUNNER_TEMP 'microsoft-desktop-runtime.exe'
+          $url = 'https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/10.0.16/windowsdesktop-runtime-10.0.16-win-x64.exe'
+          Invoke-WebRequest -UseBasicParsing $url -OutFile $runtime
+          $expected = '1E4789B5CAE57483BF4F2F1E8FE7580E0FEC466FB440EEFD39230765B2EED77F32BCBE661CA3BC68450446FFB082798C3E628A0388F53096A738A464BF13D58D'
+          if ((Get-FileHash -Algorithm SHA512 -LiteralPath $runtime).Hash -ne $expected) { throw 'Unexpected Microsoft runtime payload.' }
+          $uninstallLog = Join-Path (Resolve-Path ./test-logs).Path 'existing-runtime-uninstall.log'
+          $uninstall = Start-Process $runtime -ArgumentList '/uninstall','/quiet','/norestart','-burn.ignoredependencies=ALL','/log',$uninstallLog -PassThru -Wait -WindowStyle Hidden
+          if ($uninstall.ExitCode -ne 0) { throw "Runtime bundle uninstall returned $($uninstall.ExitCode)." }
+          # ProductCode from the signed .NET Desktop Runtime 10.0.16 x64 installer.
+          $desktopMsi = '{77C2D387-EC91-42B7-93FB-2D588B916A89}'
+          $process = Start-Process msiexec.exe -ArgumentList '/x',$desktopMsi,'ALLOWMSIINSTALL=True','IGNOREDEPENDENCIES=ALL','/qn','/norestart' -PassThru -Wait -WindowStyle Hidden
+          if ($process.ExitCode -notin 0,1605) { throw "Desktop Runtime MSI removal returned $($process.ExitCode)." }
+          # The image can also contain a ZIP-based copy of the x64 SDK with its own Desktop Runtime.
+          $dotnetRoot = Join-Path $env:ProgramFiles 'dotnet\x64'
+          $desktop = Join-Path $dotnetRoot 'shared\Microsoft.WindowsDesktop.App\10.0.16'
+          if (Test-Path -LiteralPath $desktop -PathType Container) {
+            $checked = (Resolve-Path -LiteralPath $desktop).Path
+            $expected = Join-Path $env:ProgramFiles 'dotnet\x64\shared\Microsoft.WindowsDesktop.App\10.0.16'
+            if ($checked -ne $expected) { throw 'Unexpected x64 runtime path.' }
+            Move-Item -LiteralPath $checked -Destination (Join-Path $env:RUNNER_TEMP 'desktop-runtime-from-image')
+          }
+          $dotnet = Join-Path $dotnetRoot 'dotnet.exe'
+          if (Test-Path -LiteralPath $dotnet) { & $dotnet --list-runtimes }
+      - name: Verify the desktop runtime decision and launch the installed x64 app
+        shell: powershell
+        env:
+          EXPECTED_RUNTIME: ${{ matrix.runtime }}
+        run: |
+          if ([Environment]::OSVersion.Version.Build -lt 22000 -or (Get-CimInstance Win32_OperatingSystem).ProductType -ne 1) { throw 'Expected a Windows 11 client.' }
+          $setup = (Get-Item ./installers/CloudcoreUninstaller-Setup-1.5.4-x64.exe).FullName
+          $log = Join-Path $env:RUNNER_TEMP 'verify-install.log'
+          $result = Start-Process -FilePath $setup -ArgumentList '/quiet','/norestart','/log',('"{0}"' -f $log) -WindowStyle Hidden -PassThru -Wait
+          if ($result.ExitCode -ne 0) { throw "Setup returned $($result.ExitCode)." }
+          $trace = Get-Content -LiteralPath $log -Raw
+          $downloaded = $trace -match 'Acquiring package: MicrosoftDesktopRuntime[^\r\n]+download from: https://builds\.dotnet\.microsoft\.com/'
+          $executed = $trace -match 'Applied execute package: MicrosoftDesktopRuntime, result: 0x0'
+          if ($env:EXPECTED_RUNTIME -eq 'missing') {
+            if ($trace -notmatch 'Detected package: MicrosoftDesktopRuntime, state: Absent' -or !$downloaded -or !$executed) { throw 'The missing prerequisite was not downloaded and installed.' }
+          } elseif ($trace -notmatch 'Detected package: MicrosoftDesktopRuntime, state: Present' -or $downloaded -or $executed) {
+            throw 'The compatible x64 runtime should have been reused.'
+          }
+          $app = Join-Path $env:ProgramFiles 'CloudCoreSoft\Cloudcore Uninstaller\WindowsAppsUninstaller.exe'
+          if ((Get-FileHash $app).Hash -ne (Get-FileHash ./installers/CloudcoreUninstaller.exe).Hash) { throw 'The installed binary differs from the build.' }
+          $p = Start-Process -FilePath $app -PassThru
+          try {
+            for ($i = 0; $i -lt 45; $i++) {
+              Start-Sleep -Seconds 1
+              $p.Refresh()
+              if ($p.HasExited) { throw 'Application exited prematurely.' }
+              if ($p.MainWindowTitle -eq 'Cloudcore Uninstaller') { break }
+            }
+            if ($p.MainWindowTitle -ne 'Cloudcore Uninstaller') { throw 'Main window did not appear.' }
+            Write-Host "Windows 11 x64 application opened. Runtime at start was $env:EXPECTED_RUNTIME."
+          } finally {
+            if (!$p.HasExited) { $null = $p.CloseMainWindow() }
+          }

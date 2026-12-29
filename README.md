@@ -1,4 +1,4 @@
-# Windows Apps Uninstaller
+# Cloudcore Uninstaller
 
 A Windows 10/11 WPF utility for removing traditional desktop applications, MSI packages, Microsoft Store packages, and removable built-in Appx packages. After the registered uninstaller finishes, the app can scan a limited set of known locations and quarantine app-specific leftovers.
 
@@ -7,6 +7,8 @@ A Windows 10/11 WPF utility for removing traditional desktop applications, MSI p
 In **Installed apps**, tick the **Pick** boxes before **Application** to build a batch. Marks stay selected while you search. With no marked apps, Ctrl picks individual rows and Shift selects a range. The list shows each app's available Windows icon and uses a default icon when the original is unavailable. Choose **Uninstall selected** and confirm the apps and removal scope. The uninstallers run one at a time. With **Scan leftovers after uninstall** enabled, results from successful removals appear together in **Leftover review**. Select the items to clean and choose **Quarantine selected**. Shared matches appear once with all matching app names and stay unchecked for review.
 
 Open **About** in the title bar for the app version, the CloudCoreSoft publisher website and the developer signature.
+
+Click **Installed / updated** to sort by the date reported by Windows. Updates or repairs can replace an app's original installation date. A dash indicates that Windows did not report a date.
 
 ## Force uninstall and direct deletion
 
@@ -50,7 +52,7 @@ dotnet run --project .\WindowsAppsUninstaller.csproj -c Release
 - **MSI** installs the app on a PC with .NET Desktop Runtime 10.0.15 or a later .NET 10 patch already available.
 - **Portable EXE** runs directly on a PC with the same .NET Desktop Runtime installed.
 
-The installer places the app in `C:\Program Files\CloudCoreSoft\Windows Apps Uninstaller`. Windows **Installed apps** can remove the installed product.
+Run `CloudcoreUninstaller-Setup-1.5.4-x64.exe` to install or upgrade Windows Apps Uninstaller. Setup registers the new **Cloudcore Uninstaller** name in Start and **Installed apps**. The app is installed in `C:\Program Files\CloudCoreSoft\Cloudcore Uninstaller`. The portable download is `CloudcoreUninstaller.exe`.
 
 ## Build the portable EXE and installers
 
@@ -62,7 +64,7 @@ The script uses the .NET 10 SDK and restores WiX 6. Output is written to `artifa
 
 ## Data locations
 
-Cleanup history, registry backups, quarantined items, and the audit log are stored under:
+Cleanup history, registry backups, quarantined items, and the audit log keep their original location so they are available after upgrading:
 
 ```text
 %LOCALAPPDATA%\CloudCoreSoft\Windows Apps Uninstaller

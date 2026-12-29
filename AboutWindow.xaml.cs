@@ -12,10 +12,10 @@ public partial class AboutWindow : Window
     {
         InitializeComponent();
         var assembly = typeof(AboutWindow).Assembly;
-        var publisher = assembly.GetCustomAttribute<AssemblyCompanyAttribute>()?.Company ?? "CloudCoreSoft";
+        Title = $"About {ProductInfo.Name}";
         VersionText.Text = $"Version {assembly.GetName().Version?.ToString(3)}";
-        PublisherText.Text = publisher;
-        SignatureText.Text = publisher;
+        PublisherText.Text = $"Publisher: {ProductInfo.Publisher}";
+        SignatureText.Text = ProductInfo.Publisher;
         CopyrightText.Text = assembly.GetCustomAttribute<AssemblyCopyrightAttribute>()?.Copyright;
     }
 

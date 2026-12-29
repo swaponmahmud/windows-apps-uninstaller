@@ -2,8 +2,8 @@
   <PropertyGroup>
     <InstallerPlatform>x64</InstallerPlatform>
     <OutputType>Bundle</OutputType>
-    <OutputName>WindowsAppsUninstaller-Setup-$(ReleaseVersion)-x64</OutputName>
-    <DefineConstants>$(DefineConstants);ReleaseVersion=$(ReleaseVersion);DesktopRuntimeVersion=$(DesktopRuntimeVersion);AppInstaller=$(AppInstaller);RuntimePayloadSize=$(RuntimePayloadSize);RuntimePayloadHash=$(RuntimePayloadHash)</DefineConstants>
+    <OutputName>CloudcoreUninstaller-Setup-$(ReleaseVersion)-x64</OutputName>
+    <DefineConstants>$(DefineConstants);ReleaseVersion=$(ReleaseVersion);DesktopRuntimeVersion=$(DesktopRuntimeVersion);AppInstaller=$(AppInstaller);RuntimePayloadSize=$(RuntimePayloadSize);RuntimePayloadHash=$(RuntimePayloadHash);ProductName=$(ProductName);ProductPublisher=$(ProductPublisher)</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="WixToolset.Bal.wixext" Version="6.0.2" />
