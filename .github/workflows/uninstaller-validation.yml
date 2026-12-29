@@ -68,6 +68,16 @@ jobs:
           }
           $dotnet = Join-Path $dotnetRoot 'dotnet.exe'
           if (Test-Path -LiteralPath $dotnet) { & $dotnet --list-runtimes }
+      - name: Ensure a compatible Microsoft x64 runtime on the present-runtime VM
+        if: matrix.runtime == 'present'
+        shell: powershell
+        run: |
+          $rt = Join-Path $env:RUNNER_TEMP 'runtime-10.0.15.exe'
+          Invoke-WebRequest -UseBasicParsing 'https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/10.0.15/windowsdesktop-runtime-10.0.15-win-x64.exe' -OutFile $rt
+          if ((Get-FileHash $rt -Algorithm SHA512).Hash -ne 'f838960962172f1a769c49fa600e6f60f56f8d08a28e3cb878890ffc2e3a7a2e1b65697588e23efa767b8b8e8523ec01f55e875120507dde16d9a0869102dab3') { throw 'Incorrect Microsoft Desktop Runtime hash.' }
+          $installed = Start-Process $rt -ArgumentList '/install','/quiet','/norestart' -WindowStyle Hidden -PassThru -Wait
+          if ($installed.ExitCode -notin 0,1638) { throw "Prerequisite setup failed with code $($installed.ExitCode)." }
+          & (Join-Path $env:ProgramFiles 'dotnet\x64\dotnet.exe') --list-runtimes
       - name: Verify the desktop runtime decision and launch the installed x64 app
         shell: powershell
         env:
@@ -79,6 +89,7 @@ jobs:
           $result = Start-Process -FilePath $setup -ArgumentList '/quiet','/norestart','/log',('"{0}"' -f $log) -WindowStyle Hidden -PassThru -Wait
           if ($result.ExitCode -ne 0) { throw "Setup returned $($result.ExitCode)." }
           $trace = Get-Content -LiteralPath $log -Raw
+          Get-Content -LiteralPath $log | Select-String -Pattern 'DesktopRuntimeVersion|Detected package:|Acquiring package:|Applying execute package:|Applied execute package:'
           $downloaded = $trace -match 'Acquiring package: MicrosoftDesktopRuntime[^\r\n]+download from: https://builds\.dotnet\.microsoft\.com/'
           $executed = $trace -match 'Applied execute package: MicrosoftDesktopRuntime, result: 0x0'
           if ($env:EXPECTED_RUNTIME -eq 'missing') {
